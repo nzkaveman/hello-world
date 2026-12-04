@@ -34,9 +34,10 @@ fresh contract.
 # Backtest on a synthetic price path (no account needed)
 python3 -m wheelbot simulate --days 252 --drift 0.07 --vol 0.25 --seed 1
 
-# Tiger Brokers: one cycle, log what it *would* do
+# Tiger Brokers: test the connection, then one cycle that only logs
 pip install -r requirements-tiger.txt
 cp config.example.toml config.toml        # broker = "tiger"
+python3 -m wheelbot -c config.toml check
 python3 -m wheelbot -c config.toml run --once
 
 # Actually place orders

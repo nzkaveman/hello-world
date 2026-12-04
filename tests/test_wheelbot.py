@@ -230,3 +230,10 @@ def test_alpaca_order_payload():
     _, _, _, body = fake.calls[0]
     assert body == {"symbol": "SPY250117P00095000", "qty": "2", "side": "sell", "type": "limit",
                     "limit_price": "1.15", "time_in_force": "day", "position_intent": "sell_to_open"}
+
+
+def test_check_command_passes_on_paper_broker(capsys):
+    from wheelbot.__main__ import main
+
+    assert main(["check"]) == 0
+    assert "All checks passed." in capsys.readouterr().out

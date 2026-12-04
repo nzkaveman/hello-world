@@ -24,6 +24,50 @@ def _broker(cfg):
     return PaperBroker(100_000, {s: 100.0 for s in cfg.strategy.symbols})
 
 
+def check(broker, cfg) -> int:
+    """Exercise every read the bot needs and report what works."""
+    from datetime import timedelta
+
+    from .models import OptionType
+
+    sc = cfg.strategy
+    ok = True
+
+    def step(name, fn):
+        nonlocal ok
+        try:
+            print(f"[ OK ] {name}: {fn()}")
+        except Exception as e:  # report and keep going
+            ok = False
+            print(f"[FAIL] {name}: {type(e).__name__}: {e}")
+
+    def chain():
+        today = broker.today()
+        sym = sc.symbols[0]
+        qs = broker.get_option_chain(sym, OptionType.PUT, today + timedelta(days=sc.min_dte),
+                                     today + timedelta(days=sc.max_dte))
+        if not qs:
+            raise RuntimeError(f"no {sym} puts {sc.min_dte}-{sc.max_dte} DTE (option quote permission?)")
+        with_delta = sum(q.delta is not None for q in qs)
+        if not with_delta:
+            raise RuntimeError(f"{len(qs)} puts but none have delta (greeks need option quote permission)")
+        return f"{len(qs)} {sym} puts, {with_delta} with delta"
+
+    step("market open", broker.is_market_open)
+    step("account", broker.get_account)
+    step("positions", lambda: "{} stock, {} option".format(*map(len, broker.get_positions())))
+    step("open orders", broker.pending_underlyings)
+    step("stock prices", lambda: broker.get_stock_prices(sc.symbols) or _raise("no prices returned"))
+    step("option chain", chain)
+    step("filled orders", lambda: f"{len(broker.get_option_fills(None))} option fills")
+    print("All checks passed." if ok else "Some checks failed; fix those before running the bot.")
+    return 0 if ok else 1
+
+
+def _raise(msg):
+    raise RuntimeError(msg)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="wheelbot", description="Wheel strategy options bot")
     p.add_argument("-c", "--config", help="TOML config file (see config.example.toml)")
@@ -34,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--once", action="store_true", help="run a single cycle and exit")
     run.add_argument("--live-orders", action="store_true",
                      help="actually send orders (overrides dry_run = true in config)")
+
+    sub.add_parser("check", help="test the broker connection and permissions; places no orders")
 
     sim = sub.add_parser("simulate", help="backtest on a synthetic price path")
     sim.add_argument("--days", type=int, default=252)
@@ -59,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
                        drift=args.drift, vol=args.vol, seed=args.seed)
         print(res.summary())
         return 0
+
+    if args.cmd == "check":
+        return check(_broker(cfg), cfg)
 
     from .bot import WheelBot
 
