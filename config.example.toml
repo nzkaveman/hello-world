@@ -1,0 +1,31 @@
+# Wheel bot configuration. Copy to config.toml and edit.
+
+broker = "alpaca"          # "alpaca" or "paper" (in-memory, for smoke tests)
+alpaca_live = false        # false = Alpaca paper account, true = real money
+dry_run = true             # log intended orders only; --live-orders overrides
+interval_seconds = 900     # time between cycles in `run` loop mode
+ledger_path = "wheel_ledger.json"
+
+[strategy]
+symbols = ["SPY", "AAPL"]
+
+# Contract selection
+put_delta = 0.30           # target |delta| for cash-secured puts
+call_delta = 0.30          # target delta for covered calls
+delta_tolerance = 0.10     # skip if nothing within target +/- this
+min_dte = 21
+max_dte = 45
+min_premium = 0.10         # minimum bid, per share
+max_spread_pct = 0.25      # max (ask - bid) / mid
+min_open_interest = 0      # ignored when the feed has no open interest
+min_annual_yield = 0.0     # e.g. 0.12 = require 12%/yr on collateral
+
+# Position management
+take_profit_pct = 0.50     # buy back once 50% of the premium is captured
+close_at_dte = 0           # also buy back at this DTE (0 = hold to expiry)
+call_strike_floor = "adjusted"  # "adjusted" (cost - premium), "cost", or "none"
+
+# Risk
+max_contracts_per_symbol = 1
+max_allocation_per_symbol = 0.25  # of account equity
+cash_reserve = 0.0                # dollars never committed to puts
