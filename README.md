@@ -67,6 +67,20 @@ The adapter (`wheelbot/brokers/tiger.py`) uses the official `tigeropen` SDK:
 
 It supports US equity options only.
 
+### Running on Windows
+
+`run-wheelbot.bat` starts the bot and writes its output to `wheelbot.log`.
+To start it automatically when you log in, run this once in Command Prompt
+from the `hello-world` folder:
+
+```bat
+schtasks /Create /TN "Wheelbot" /TR "\"%CD%\run-wheelbot.bat\"" /SC ONLOGON
+```
+
+To keep the PC awake overnight while it's plugged in, run
+`powercfg /change standby-timeout-ac 0`. To remove the task, run
+`schtasks /Delete /TN "Wheelbot"`.
+
 ### Alpaca
 
 Set `broker = "alpaca"`, export `APCA_API_KEY_ID` and `APCA_API_SECRET_KEY`,
