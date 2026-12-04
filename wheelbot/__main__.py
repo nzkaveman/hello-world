@@ -10,6 +10,10 @@ from .config import load_config
 
 
 def _broker(cfg):
+    if cfg.broker == "tiger":
+        from .brokers.tiger import TigerBroker
+
+        return TigerBroker(cfg.tiger_props_path, cfg.tiger_account or None)
     if cfg.broker == "alpaca":
         from .brokers.alpaca import AlpacaBroker
 
@@ -60,8 +64,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.live_orders:
         cfg.dry_run = False
-    if cfg.broker == "alpaca" and cfg.alpaca_live and not cfg.dry_run:
-        logging.warning("LIVE Alpaca account with real orders enabled")
+    if not cfg.dry_run and (cfg.broker == "tiger" or (cfg.broker == "alpaca" and cfg.alpaca_live)):
+        logging.warning("real orders enabled on %s account", cfg.broker)
     bot = WheelBot(_broker(cfg), cfg)
     if args.once:
         bot.run_once()

@@ -4,3 +4,5 @@ __pycache__/
 config.toml
 wheel_ledger.json
 wheel_ledger.tmp
+tiger_openapi_config.properties
+*.pem

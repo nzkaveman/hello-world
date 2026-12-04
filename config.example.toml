@@ -1,7 +1,10 @@
 # Wheel bot configuration. Copy to config.toml and edit.
 
-broker = "alpaca"          # "alpaca" or "paper" (in-memory, for smoke tests)
+broker = "tiger"           # "tiger", "alpaca" or "paper" (in-memory, for smoke tests)
 alpaca_live = false        # false = Alpaca paper account, true = real money
+tiger_props_path = "."     # folder holding tiger_openapi_config.properties
+tiger_account = ""         # optional: override the account in that file
+                           # (use your Tiger paper account id to paper trade)
 dry_run = true             # log intended orders only; --live-orders overrides
 interval_seconds = 900     # time between cycles in `run` loop mode
 ledger_path = "wheel_ledger.json"

@@ -34,14 +34,42 @@ fresh contract.
 # Backtest on a synthetic price path (no account needed)
 python3 -m wheelbot simulate --days 252 --drift 0.07 --vol 0.25 --seed 1
 
-# Alpaca paper account, one cycle, log what it *would* do
-cp config.example.toml config.toml
-export APCA_API_KEY_ID=...  APCA_API_SECRET_KEY=...
+# Tiger Brokers: one cycle, log what it *would* do
+pip install -r requirements-tiger.txt
+cp config.example.toml config.toml        # broker = "tiger"
 python3 -m wheelbot -c config.toml run --once
 
-# Actually place orders (still on the paper account unless alpaca_live = true)
+# Actually place orders
 python3 -m wheelbot -c config.toml run --live-orders
 ```
+
+### Tiger Brokers setup
+
+1. In the Tiger app or website, apply for **Open API** access and make sure
+   the account has **US options** trading enabled, plus US stock and options
+   quote permissions for the API.
+2. On the Open API developer page, generate your key pair and download
+   `tiger_openapi_config.properties`. It contains your `tiger_id`, account and
+   private key, so keep it private; it's already in `.gitignore`.
+3. Put that file in a folder and set `tiger_props_path` to the folder.
+4. To paper trade, set `tiger_account` to your Tiger **paper account** ID,
+   which the developer page lists. Otherwise the account in the file is used,
+   which may be your live account.
+
+The adapter (`wheelbot/brokers/tiger.py`) uses the official `tigeropen` SDK:
+- **Quotes and greeks:** `get_option_expirations` and `get_option_chain`
+  with greeks; `get_option_briefs` and `get_stock_briefs` for prices.
+- **Account and positions:** `get_prime_assets`, falling back to
+  `get_assets`; `get_positions`.
+- **Orders:** `place_order` with DAY limit orders; `get_open_orders` and
+  `get_filled_orders`.
+
+It supports US equity options only.
+
+### Alpaca
+
+Set `broker = "alpaca"`, export `APCA_API_KEY_ID` and `APCA_API_SECRET_KEY`,
+and leave `alpaca_live = false` for the paper endpoint.
 
 `run` loops every `interval_seconds` and does nothing while the market is
 closed. Run it under cron, systemd or tmux. Tests: `python3 -m pytest`.
@@ -54,6 +82,8 @@ closed. Run it under cron, systemd or tmux. Tests: `python3 -m pytest`.
   (minus `cash_reserve`) and within `max_allocation_per_symbol` of equity.
 - At most `max_contracts_per_symbol` puts are open per symbol.
 - A symbol with an open, unfilled order is skipped, so orders never stack.
+- Real Tiger orders log a warning at startup. Test with `tiger_account` set to
+  your paper account first.
 - Limit orders only: mid price rounded to a valid tick, never through the bid
   or ask.
 
@@ -63,6 +93,7 @@ closed. Run it under cron, systemd or tmux. Tests: `python3 -m pytest`.
 | --- | --- |
 | `wheelbot/strategy.py` | Pure decision logic: snapshot in, actions out |
 | `wheelbot/bot.py` | One cycle: gather state, sync ledger, decide, place orders |
+| `wheelbot/brokers/tiger.py` | Tiger Brokers adapter (`tigeropen` SDK) |
 | `wheelbot/brokers/alpaca.py` | Alpaca REST adapter (options snapshots with greeks, orders) |
 | `wheelbot/brokers/paper.py` | Simulated broker: Black-Scholes quotes, assignment at expiry |
 | `wheelbot/ledger.py` | Premium ledger (JSON) for the adjusted cost basis |

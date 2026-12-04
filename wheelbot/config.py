@@ -39,11 +39,13 @@ class StrategyConfig:
 
 @dataclass
 class BotConfig:
-    broker: str = "paper"  # "paper" | "alpaca"
+    broker: str = "paper"  # "paper" | "alpaca" | "tiger"
     dry_run: bool = True  # log actions without sending orders
     interval_seconds: int = 900
     ledger_path: str = "wheel_ledger.json"
     alpaca_live: bool = False  # False = Alpaca paper account
+    tiger_props_path: str = "."  # folder holding tiger_openapi_config.properties
+    tiger_account: str = ""  # override the account in the properties file
     strategy: StrategyConfig = field(default_factory=StrategyConfig)
 
 
@@ -68,8 +70,8 @@ def load_config(path: str | Path | None) -> BotConfig:
 
 def validate(cfg: BotConfig) -> None:
     s = cfg.strategy
-    if cfg.broker not in ("paper", "alpaca"):
-        raise ValueError("broker must be 'paper' or 'alpaca'")
+    if cfg.broker not in ("paper", "alpaca", "tiger"):
+        raise ValueError("broker must be 'paper', 'alpaca' or 'tiger'")
     if not s.symbols:
         raise ValueError("strategy.symbols must not be empty")
     if not (0 < s.put_delta < 1 and 0 < s.call_delta < 1):
